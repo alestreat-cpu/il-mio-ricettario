@@ -58,7 +58,8 @@ button.secondary{background:#eee6de;color:var(--ink)}button.danger{background:#8
 <label for="ingredients">Ingredienti</label><textarea id="ingredients" placeholder="Una riga per ingrediente, ad esempio: 200 g Farina"></textarea>
 <label for="method">Procedimento</label><textarea id="method" placeholder="Descrivi tutti i passaggi..."></textarea>
 <label for="notes">Note, temperature e consigli</label><textarea id="notes" placeholder="Appunti, conservazione, attrezzatura..."></textarea>
-<label for="photoUrl">Link fotografia (facoltativo)</label><input id="photoUrl" type="url" placeholder="https://..."><p class="muted">Per ora la foto della scheda si aggiunge tramite link a un'immagine online.</p>
+<label for="photoFile">Foto della ricetta (facoltativa)</label><input id="photoFile" type="file" accept="image/*"><p class="muted">Puoi scegliere una foto dalla libreria o scattarne una. Verrà ridimensionata e salvata insieme alla ricetta.</p>
+<label for="photoUrl">Oppure link fotografia</label><input id="photoUrl" type="url" placeholder="https://..."><div id="photoMessage" class="status hidden"></div>
 <div class="actions"><button type="submit" id="saveBtn">Salva ricetta</button><button type="button" class="secondary hidden" id="cancelEditBtn">Annulla modifica</button></div><div id="formMessage" class="status hidden"></div>
 </form></section></section></main>
 <script type="module">
@@ -70,7 +71,7 @@ let currentUser=null,recipes=[];
 function message(id,text,error=false){const e=$(id);e.textContent=text;e.classList.remove("hidden");e.classList.toggle("error",error)}
 function clearMessage(id){$(id).textContent="";$(id).classList.add("hidden")}
 function escapeHtml(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function safeImageUrl(v){try{const u=new URL(v);return ["https:","http:"].includes(u.protocol)?u.href:""}catch{return ""}}
+function safeImageUrl(v){const value=String(v||"").trim();if(/^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(value))return value;try{const u=new URL(value);return ["https:","http:"].includes(u.protocol)?u.href:""}catch{return ""}}
 function showApp(user){currentUser=user;$("authPanel").classList.toggle("hidden",!!user);$("appPanel").classList.toggle("hidden",!user);if(user){$("userLabel").textContent=user.email||"";loadRecipes()}}
 $("loginBtn").addEventListener("click",async()=>{clearMessage("authMessage");const email=$("email").value.trim(),password=$("password").value;if(!email||!password)return message("authMessage","Inserisci email e password.",true);const {error}=await supabase.auth.signInWithPassword({email,password});if(error)message("authMessage",error.message,true)});
 $("signupBtn").addEventListener("click",async()=>{clearMessage("authMessage");const email=$("email").value.trim(),password=$("password").value;if(!email||password.length<6)return message("authMessage","Inserisci un'email valida e una password di almeno 6 caratteri.",true);const {data,error}=await supabase.auth.signUp({email,password});if(error)message("authMessage",error.message,true);else if(data.session)showApp(data.session.user);else message("authMessage","Account creato. Controlla la tua email per confermare la registrazione, poi accedi.")});
@@ -94,9 +95,24 @@ function renderRecipes(){const term=$("search").value.trim().toLowerCase(),cat=$
  $("listMessage").textContent=filtered.length?`${filtered.length} ricett${filtered.length===1?"a":"e"}`:"Nessuna ricetta trovata.";
  $("recipeList").querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>editRecipe(b.dataset.edit)));$("recipeList").querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>deleteRecipe(b.dataset.delete)))}
 $("search").addEventListener("input",renderRecipes);$("filter").addEventListener("change",renderRecipes);
-function editRecipe(id){const r=recipes.find(x=>String(x.id)===String(id));if(!r)return;$("recipeId").value=r.id;$("name").value=r.name||"";$("category").value=r.category||"Altro";$("yieldCount").value=r.yield_count||"";$("prepTime").value=r.preparation_time||"";$("ingredients").value=r.ingredients||"";$("method").value=r.method||"";$("notes").value=r.notes||"";$("photoUrl").value=r.photo_url||"";$("formTitle").textContent="Modifica ricetta";$("saveBtn").textContent="Aggiorna ricetta";$("cancelEditBtn").classList.remove("hidden");$("editorPanel").scrollIntoView({behavior:"smooth"})}
-function resetForm(){$("recipeForm").reset();$("recipeId").value="";$("formTitle").textContent="Aggiungi una ricetta";$("saveBtn").textContent="Salva ricetta";$("cancelEditBtn").classList.add("hidden");clearMessage("formMessage")}
+function editRecipe(id){const r=recipes.find(x=>String(x.id)===String(id));if(!r)return;$("recipeId").value=r.id;$("name").value=r.name||"";$("category").value=r.category||"Altro";$("yieldCount").value=r.yield_count||"";$("prepTime").value=r.preparation_time||"";$("ingredients").value=r.ingredients||"";$("method").value=r.method||"";$("notes").value=r.notes||"";$("photoUrl").value=r.photo_url||"";$("photoFile").value="";clearMessage("photoMessage");$("formTitle").textContent="Modifica ricetta";$("saveBtn").textContent="Aggiorna ricetta";$("cancelEditBtn").classList.remove("hidden");$("editorPanel").scrollIntoView({behavior:"smooth"})}
+function resetForm(){$("recipeForm").reset();$("recipeId").value="";clearMessage("photoMessage");$("formTitle").textContent="Aggiungi una ricetta";$("saveBtn").textContent="Salva ricetta";$("cancelEditBtn").classList.add("hidden");clearMessage("formMessage")}
 $("cancelEditBtn").addEventListener("click",resetForm);
+$("photoFile").addEventListener("change",async()=>{
+ const file=$("photoFile").files?.[0];if(!file)return;
+ if(!file.type.startsWith("image/"))return message("photoMessage","Scegli un file immagine.",true);
+ try{
+  message("photoMessage","Ottimizzazione della foto in corso…");
+  const bitmap=await createImageBitmap(file);
+  const maxSide=1400,scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+  let quality=.78,data=canvas.toDataURL("image/jpeg",quality);
+  while(data.length>1150000&&quality>.42){quality-=.08;data=canvas.toDataURL("image/jpeg",quality)}
+  if(data.length>1500000)throw Error("La foto è troppo grande");
+  $("photoUrl").value=data;message("photoMessage","Foto pronta. Verrà salvata insieme alla ricetta.");
+ }catch(err){message("photoMessage","Non riesco a preparare questa foto. Prova un'immagine più piccola.",true);$("photoFile").value=""}
+});
 $("recipeForm").addEventListener("submit",async e=>{e.preventDefault();clearMessage("formMessage");if(!currentUser)return message("formMessage","Accedi prima di salvare.",true);const id=$("recipeId").value;const row={user_id:currentUser.id,name:$("name").value.trim(),category:$("category").value,yield_count:$("yieldCount").value?Number($("yieldCount").value):null,preparation_time:$("prepTime").value?Number($("prepTime").value):null,ingredients:$("ingredients").value.trim()||null,method:$("method").value.trim()||null,notes:$("notes").value.trim()||null,photo_url:safeImageUrl($("photoUrl").value.trim())||null,updated_at:new Date().toISOString()};$("saveBtn").disabled=true;const result=id?await supabase.from("recipes").update(row).eq("id",id).eq("user_id",currentUser.id):await supabase.from("recipes").insert(row);$("saveBtn").disabled=false;if(result.error)return message("formMessage","Errore: "+result.error.message,true);resetForm();await loadRecipes();message("formMessage",id?"Ricetta aggiornata.":"Ricetta salvata.")});
 async function deleteRecipe(id){if(!confirm("Vuoi eliminare definitivamente questa ricetta?"))return;const {error}=await supabase.from("recipes").delete().eq("id",id).eq("user_id",currentUser.id);if(error)alert("Errore: "+error.message);else await loadRecipes()}
 function cleanOcrLines(text){return String(text||"").replace(/\r/g,"").split("\n").map(x=>x.replace(/[|¦]/g," ").replace(/\s+/g," ").trim()).filter(Boolean).filter(line=>!(/^(?:\d{1,2}:\d{2}|\d{1,2}\s*ottobre|avanzato|<\s*2h|mostra l.?originale|chiedi all.?ai|salva)$/i.test(line)));}
