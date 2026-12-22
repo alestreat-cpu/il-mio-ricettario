@@ -79,7 +79,7 @@ async function loadRecipes(){$("listMessage").textContent="Caricamento…";const
 function renderIngredientTable(raw){
  const rows=String(raw||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(line=>{
   const clean=line.replace(/^[-•*▪]+\s*/,"");
-  const m=clean.match(/^((?:circa\s+)?(?:\d+[\d.,/ ]*(?:g|kg|mg|ml|cl|l|pz|pezzi|uova|cucchiai|cucchiaini)|q\.b\.|quanto basta))\s+(.+)$/i);
+  const m=clean.match(/^((?:circa\s+)?(?:\d+[\d.,/ ]*(?:g|kg|mg|ml|cl|l|pz|pezzi|uova)|\d+\s*(?:pizzico|pizzichi|pinch|cucchiaio|cucchiai|cucchiaino|cucchiaini|tazza|tazze|fetta|fette)|q\.b\.|quanto basta))\s+(?:di\s+)?(.+)$/i);
   return m?[m[1].trim(),m[2].trim()]:["",clean];
  });
  return '<table class="ingredient-table"><thead><tr><th>Dosi</th><th>Ingredienti</th></tr></thead><tbody>'+rows.map(([d,n])=>'<tr><td>'+escapeHtml(d||"—")+'</td><td>'+escapeHtml(n)+'</td></tr>').join("")+'</tbody></table>';
