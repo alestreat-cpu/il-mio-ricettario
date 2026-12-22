@@ -77,7 +77,15 @@
       <div id="recipeList"></div>
       <div id="listMessage" class="muted"></div>
     </section>
-
+<section class="panel" id="importPanel">
+  <h2>Importa una ricetta</h2>
+  <label for="importText">Incolla il testo della ricetta</label>
+  <textarea id="importText" placeholder="Ingredienti e procedimento..."></textarea>
+  <div class="actions">
+    <button type="button" id="importBtn">Importa ricetta</button>
+  </div>
+  <div id="importMessage" class="status hidden"></div>
+</section>
     <section class="panel" id="editorPanel">
       <h2 id="formTitle">Aggiungi una ricetta</h2>
       <form id="recipeForm">
@@ -235,6 +243,45 @@
 
   const {data:{session}}=await supabase.auth.getSession();
   showApp(session?.user||null);
+  $("importBtn").addEventListener("click", () => {
+  const text = $("importText").value.trim();
+  if (!text) {
+    return message("importMessage", "Incolla prima la ricetta.", true);
+  }
+
+  const lines = text.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  let section = "";
+  let ingredients = [];
+  let method = [];
+  let notes = [];
+
+  const name = lines[0] || "Nuova ricetta";
+
+  lines.slice(1).forEach(line => {
+    if (/ingredienti/i.test(line)) {
+      section = "ingredients";
+    } else if (/procedimento|preparazione/i.test(line)) {
+      section = "method";
+    } else if (/note|conservazione/i.test(line)) {
+      section = "notes";
+    } else if (section === "ingredients") {
+      ingredients.push(line);
+    } else if (section === "method") {
+      method.push(line);
+    } else if (section === "notes") {
+      notes.push(line);
+    }
+  });
+
+  $("name").value = name;
+  $("category").value = "Pasticceria";
+  $("ingredients").value = ingredients.join("\n");
+  $("method").value = method.join("\n");
+  $("notes").value = notes.join("\n");
+
+  message("importMessage", "Ricetta importata. Controlla e salva.");
+  $("editorPanel").scrollIntoView({behavior:"smooth"});
+});
 </script>
 </body>
 </html>
