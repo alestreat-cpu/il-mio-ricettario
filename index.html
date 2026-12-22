@@ -78,9 +78,14 @@ $("logoutBtn").addEventListener("click",async()=>{await supabase.auth.signOut();
 async function loadRecipes(){$("listMessage").textContent="Caricamento…";const {data,error}=await supabase.from("recipes").select("*").order("created_at",{ascending:false});if(error){$("listMessage").textContent="Errore nel caricamento: "+error.message;return}recipes=data||[];renderRecipes()}
 function renderIngredientTable(raw){
  const rows=String(raw||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(line=>{
-  const clean=line.replace(/^[-•*▪]+\s*/,"");
-  const m=clean.match(/^((?:circa\s+)?(?:\d+[\d.,/ ]*(?:g|kg|mg|ml|cl|l|pz|pezzi|uova)|\d+\s*(?:pizzico|pizzichi|pinch|cucchiaio|cucchiai|cucchiaino|cucchiaini|tazza|tazze|fetta|fette)|q\.b\.|quanto basta))\s+(?:di\s+)?(.+)$/i);
-  return m?[m[1].trim(),m[2].trim()]:["",clean];
+  const clean=line.replace(/^[-•*▪]+\s*/,"").replace(/\s+/g," ").trim();
+  // Dose esplicita all'inizio: numeri, frazioni, unità e misure da cucina.
+  const dosePattern=/^((?:circa\s+)?(?:\d+(?:[.,]\d+)?(?:\s*\/\s*\d+)?|\d+\s*\/\s*\d+|½|¼|¾)\s*(?:kg|mg|g|ml|cl|l|pz|pezzi|uova|pizzichi?|pinch(?:es)?|cucchiai?|cucchiaini?|tazze?|fette?))\s*(?:di\s+)?(.+)$/i;
+  const m=clean.match(dosePattern);
+  if(m) return [m[1].trim(),m[2].trim()];
+  const qb=clean.match(/^(q\.?\s*b\.?|quanto basta)\s*(?:di\s+)?(.+)$/i);
+  if(qb) return [qb[1].replace(/\s+/g," ").trim(),qb[2].trim()];
+  return ["",clean];
  });
  return '<table class="ingredient-table"><thead><tr><th>Dosi</th><th>Ingredienti</th></tr></thead><tbody>'+rows.map(([d,n])=>'<tr><td>'+escapeHtml(d||"—")+'</td><td>'+escapeHtml(n)+'</td></tr>').join("")+'</tbody></table>';
 }
