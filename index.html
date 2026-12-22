@@ -1,93 +1,240 @@
-
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Il Mio Ricettario</title>
-<style>
-body{margin:0;background:#f7f2eb;color:#34271f;font-family:Arial,sans-serif}
-header{background:#34271f;color:white;padding:28px 20px;border-radius:0 0 24px 24px}
-h1{font-family:Georgia,serif;font-weight:normal}
-main{padding:18px;max-width:700px;margin:auto}
-input,textarea,select{width:100%;padding:13px;margin:7px 0;border:1px solid #ddd0c2;border-radius:10px;box-sizing:border-box;font:inherit}
-button{padding:12px 16px;border:0;border-radius:10px;background:#34271f;color:white;margin:5px 3px;cursor:pointer}
-.card{background:white;padding:16px;margin:12px 0;border-radius:15px;border:1px solid #eadfd3}
-h2{font-family:Georgia,serif;font-weight:normal}
-small{color:#8b796b}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#34271f">
+  <title>Il Mio Ricettario</title>
+  <style>
+    :root{--ink:#34271f;--accent:#a86f52;--paper:#f7f2eb;--line:#e7ddd2;--muted:#82766c}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    header{background:var(--ink);color:white;padding:28px 20px 24px;text-align:center}
+    header small{color:#e2b9a5;letter-spacing:2px;text-transform:uppercase}
+    h1{font-family:Georgia,serif;font-size:30px;margin:8px 0}
+    header p{margin:0;color:#eadfd6}
+    main{max-width:760px;margin:0 auto;padding:18px 14px 48px}
+    .panel,.recipe{background:white;border:1px solid var(--line);border-radius:16px;padding:17px;margin:0 0 16px;box-shadow:0 3px 12px #34271f0a}
+    h2{font-family:Georgia,serif;margin:0 0 14px;font-size:22px}
+    h3{font-family:Georgia,serif;margin:0 0 8px;font-size:20px}
+    label{display:block;font-weight:650;font-size:13px;margin:12px 0 6px}
+    input,textarea,select{width:100%;border:1px solid #d9cec3;border-radius:10px;padding:12px;font:inherit;background:#fff;color:var(--ink)}
+    textarea{min-height:100px;resize:vertical}
+    button{border:0;border-radius:10px;padding:12px 16px;font:inherit;font-weight:650;cursor:pointer;background:var(--ink);color:#fff}
+    button.secondary{background:#eee6de;color:var(--ink)}
+    button.danger{background:#8c3d35}
+    button:disabled{opacity:.55;cursor:wait}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .hidden{display:none!important}
+    .muted{color:var(--muted);font-size:13px}
+    .status{padding:10px 12px;border-radius:10px;background:#f2ebe4;margin:12px 0;font-size:14px}
+    .status.error{background:#fbe9e6;color:#7e2e25}
+    .toolbar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+    .recipe img{width:100%;max-height:260px;object-fit:cover;border-radius:11px;margin:8px 0 12px}
+    .tag{display:inline-block;background:#f2ebe4;color:#79533f;border-radius:20px;padding:4px 9px;font-size:12px;margin:0 5px 7px 0}
+    .recipe p{white-space:pre-wrap;line-height:1.55;margin:8px 0}
+    .recipe details{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+    .recipe summary{font-weight:700;cursor:pointer}
+    .topline{display:flex;justify-content:space-between;align-items:center;gap:10px}
+    @media(max-width:520px){.grid,.toolbar{grid-template-columns:1fr}header{padding-top:24px}}
+  </style>
 </head>
 <body>
 <header>
-<small style="color:#d8c3a6">LA MIA RACCOLTA PERSONALE</small>
-<h1>Il Mio Ricettario</h1>
-<p>La mia cucina, le mie creazioni.</p>
+  <small>La mia cucina, le mie creazioni</small>
+  <h1>Il Mio Ricettario</h1>
+  <p>Le mie ricette, raccolte con cura.</p>
 </header>
 <main>
-<h2>Le mie categorie</h2>
-<div id="cats"></div>
-<h2>Le mie ricette</h2>
-<input id="search" placeholder="Cerca una ricetta...">
-<div id="recipes"></div>
-<div class="card">
-<h2>Aggiungi una ricetta</h2>
-<input id="name" placeholder="Nome della ricetta">
-<select id="category">
-<option>Pasticceria</option>
-<option>Cocktail</option>
-<option>Pane e lievitati</option>
-<option>Cucina tradizionale</option>
-<option>Ricette da social</option>
-</select>
-<textarea id="ingredients" placeholder="Ingredienti e quantità" rows="5"></textarea>
-<textarea id="method" placeholder="Procedimento" rows="5"></textarea>
-<textarea id="notes" placeholder="Tempi, temperature, conservazione, allergeni..." rows="3"></textarea>
-<button onclick="addRecipe()">Salva ricetta</button>
-</div>
-<div class="card">
-<h2>Copia di sicurezza</h2>
-<button onclick="backup()">Esporta ricette</button>
-<input type="file" id="restore" accept=".json">
-<button onclick="restore()">Ripristina backup</button>
-</div>
+  <section class="panel" id="authPanel">
+    <h2>Il tuo account</h2>
+    <p class="muted">Accedi per vedere le tue ricette oppure crea un account.</p>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="email" placeholder="nome@email.it">
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Almeno 6 caratteri">
+    <div class="actions">
+      <button id="loginBtn">Accedi</button>
+      <button class="secondary" id="signupBtn">Crea account</button>
+    </div>
+    <div id="authMessage" class="status hidden" role="status"></div>
+  </section>
+
+  <section id="appPanel" class="hidden">
+    <section class="panel">
+      <div class="topline">
+        <div><h2 style="margin-bottom:3px">Le mie ricette</h2><div class="muted" id="userLabel"></div></div>
+        <button class="secondary" id="logoutBtn">Esci</button>
+      </div>
+      <div class="toolbar" style="margin-top:16px">
+        <input id="search" type="search" placeholder="Cerca una ricettaâ¦">
+        <select id="filter">
+          <option value="">Tutte le categorie</option>
+          <option>Pasticceria</option><option>Cocktail</option><option>Piatti salati</option><option>Cucina tradizionale</option><option>Altro</option>
+        </select>
+      </div>
+      <div id="recipeList"></div>
+      <div id="listMessage" class="muted"></div>
+    </section>
+
+    <section class="panel" id="editorPanel">
+      <h2 id="formTitle">Aggiungi una ricetta</h2>
+      <form id="recipeForm">
+        <input type="hidden" id="recipeId">
+        <label for="name">Nome della ricetta *</label>
+        <input id="name" required maxlength="140" placeholder="Es. Crumble al caramello salato">
+        <div class="grid">
+          <div><label for="category">Categoria</label>
+            <select id="category"><option>Pasticceria</option><option>Cocktail</option><option>Piatti salati</option><option>Cucina tradizionale</option><option>Altro</option></select>
+          </div>
+          <div><label for="yieldCount">Dosi / porzioni</label><input id="yieldCount" type="number" min="1" placeholder="Es. 8"></div>
+        </div>
+        <label for="prepTime">Tempo di preparazione</label>
+        <input id="prepTime" type="number" min="0" step="1" placeholder="Es. 45">
+        <label for="ingredients">Ingredienti</label>
+        <textarea id="ingredients" placeholder="Un ingrediente per riga, con le quantitÃ â¦"></textarea>
+        <label for="method">Procedimento</label>
+        <textarea id="method" placeholder="Descrivi tutti i passaggiâ¦"></textarea>
+        <label for="notes">Note, temperature e consigli</label>
+        <textarea id="notes" placeholder="Appunti, conservazione, attrezzaturaâ¦"></textarea>
+        <label for="photoUrl">Link fotografia (facoltativo)</label>
+        <input id="photoUrl" type="url" placeholder="https://â¦">
+        <p class="muted">Per ora la foto si aggiunge tramite link a un'immagine online.</p>
+        <div class="actions">
+          <button type="submit" id="saveBtn">Salva ricetta</button>
+          <button type="button" class="secondary hidden" id="cancelEditBtn">Annulla modifica</button>
+        </div>
+        <div id="formMessage" class="status hidden" role="status"></div>
+      </form>
+    </section>
+  </section>
 </main>
-<script>
-let recipes=JSON.parse(localStorage.getItem("ricette")||"[]");
-let selected="";
-function save(){localStorage.setItem("ricette",JSON.stringify(recipes));render()}
-function addRecipe(){
-let name=document.getElementById("name").value.trim();
-if(!name){alert("Inserisci il nome della ricetta");return}
-recipes.unshift({
-name,
-category:document.getElementById("category").value,
-ingredients:document.getElementById("ingredients").value,
-method:document.getElementById("method").value,
-notes:document.getElementById("notes").value
-});
-["name","ingredients","method","notes"].forEach(x=>document.getElementById(x).value="");
-save();
-}
-function render(){
-let cats=["Pasticceria","Cocktail","Pane e lievitati","Cucina tradizionale","Ricette da social"];
-document.getElementById("cats").innerHTML=cats.map(c=>`<button onclick="selected=selected=== '${c}'?'':'${c}';render()">${c}</button>`).join("");
-let q=document.getElementById("search").value.toLowerCase();
-let list=recipes.filter(r=>(!selected||r.category===selected)&&(r.name+r.ingredients).toLowerCase().includes(q));
-document.getElementById("recipes").innerHTML=list.map((r,i)=>`<div class="card"><small>${r.category}</small><h2>${r.name}</h2><b>Ingredienti</b><p>${r.ingredients.replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll("\n","<br>")}</p><b>Procedimento</b><p>${r.method.replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll("\n","<br>")}</p><small>${r.notes}</small><br><button onclick="removeRecipe(${recipes.indexOf(r)})">Elimina</button></div>`).join("")||"<p>Ancora nessuna ricetta. Aggiungine una!</p>";
-}
-function removeRecipe(i){if(confirm("Eliminare questa ricetta?")){recipes.splice(i,1);save()}}
-function backup(){
-let a=document.createElement("a");
-let b=new Blob([JSON.stringify(recipes,null,2)],{type:"application/json"});
-a.href=URL.createObjectURL(b);a.download="backup-ricettario.json";a.click();
-}
-function restore(){
-let f=document.getElementById("restore").files[0];if(!f)return;
-let rd=new FileReader();rd.onload=()=>{try{recipes=JSON.parse(rd.result);save();alert("Backup ripristinato")}catch(e){alert("File non valido")}};
-rd.readAsText(f);
-}
-document.getElementById("search").addEventListener("input",render);
-render();
+
+<script type="module">
+  import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+  const SUPABASE_URL = "https://ulfjbbecyylauamvbmbh.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_oPEH21eysPrugZYhkWDl7Q_dVdmS61Y";
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const $ = (id) => document.getElementById(id);
+  let currentUser = null;
+  let recipes = [];
+
+  function message(id, text, error=false) {
+    const el = $(id); el.textContent = text; el.classList.remove("hidden");
+    el.classList.toggle("error", error);
+  }
+  function clearMessage(id) { $(id).textContent=""; $(id).classList.add("hidden"); }
+  function escapeHtml(value="") {
+    return String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+  function safeImageUrl(value) {
+    try { const u = new URL(value); return ["https:","http:"].includes(u.protocol) ? u.href : ""; }
+    catch { return ""; }
+  }
+  function showApp(user) {
+    currentUser = user;
+    $("authPanel").classList.toggle("hidden", !!user);
+    $("appPanel").classList.toggle("hidden", !user);
+    if (user) { $("userLabel").textContent = user.email || ""; loadRecipes(); }
+  }
+
+  $("loginBtn").addEventListener("click", async () => {
+    clearMessage("authMessage");
+    const email=$("email").value.trim(), password=$("password").value;
+    if(!email || !password) return message("authMessage","Inserisci email e password.",true);
+    const {error}=await supabase.auth.signInWithPassword({email,password});
+    if(error) message("authMessage",error.message,true);
+  });
+  $("signupBtn").addEventListener("click", async () => {
+    clearMessage("authMessage");
+    const email=$("email").value.trim(), password=$("password").value;
+    if(!email || password.length<6) return message("authMessage","Inserisci un'email valida e una password di almeno 6 caratteri.",true);
+    const {data,error}=await supabase.auth.signUp({email,password});
+    if(error) message("authMessage",error.message,true);
+    else if(data.session) showApp(data.session.user);
+    else message("authMessage","Account creato. Controlla la tua email per confermare la registrazione, poi accedi.");
+  });
+  $("logoutBtn").addEventListener("click", async () => { await supabase.auth.signOut(); showApp(null); });
+  supabase.auth.onAuthStateChange((_event, session) => showApp(session?.user || null));
+
+  async function loadRecipes() {
+    $("listMessage").textContent="Caricamentoâ¦";
+    const {data,error}=await supabase.from("recipes").select("*").order("created_at",{ascending:false});
+    if(error){$("listMessage").textContent="Errore nel caricamento: "+error.message;return;}
+    recipes=data||[]; renderRecipes();
+  }
+  function renderRecipes() {
+    const term=$("search").value.trim().toLowerCase(), category=$("filter").value;
+    const filtered=recipes.filter(r=>(!category||r.category===category) &&
+      [r.name,r.ingredients,r.method,r.notes].some(v=>String(v||"").toLowerCase().includes(term)));
+    $("recipeList").innerHTML=filtered.map(r=>{
+      const img=safeImageUrl(r.photo_url);
+      return `<article class="recipe">
+        <div class="topline"><h3>${escapeHtml(r.name)}</h3><span class="tag">${escapeHtml(r.category||"Altro")}</span></div>
+        ${img?`<img src="${escapeHtml(img)}" alt="${escapeHtml(r.name)}" loading="lazy">`:""}
+        <div class="muted">${r.yield_count?`Dosi: ${escapeHtml(r.yield_count)} Â· `:""}${r.preparation_time?`Tempo: ${escapeHtml(r.preparation_time)} minuti`:""}</div>
+        ${r.ingredients?`<details><summary>Ingredienti</summary><p>${escapeHtml(r.ingredients)}</p></details>`:""}
+        ${r.method?`<details><summary>Procedimento</summary><p>${escapeHtml(r.method)}</p></details>`:""}
+        ${r.notes?`<details><summary>Note e consigli</summary><p>${escapeHtml(r.notes)}</p></details>`:""}
+        <div class="actions"><button class="secondary" data-edit="${r.id}">Modifica</button><button class="danger" data-delete="${r.id}">Elimina</button></div>
+      </article>`;
+    }).join("");
+    $("listMessage").textContent=filtered.length?`${filtered.length} ricett${filtered.length===1?"a":"e"}`:"Nessuna ricetta trovata.";
+    $("recipeList").querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>editRecipe(b.dataset.edit)));
+    $("recipeList").querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>deleteRecipe(b.dataset.delete)));
+  }
+  $("search").addEventListener("input",renderRecipes);
+  $("filter").addEventListener("change",renderRecipes);
+
+  function editRecipe(id) {
+    const r=recipes.find(x=>x.id===id); if(!r)return;
+    $("recipeId").value=r.id; $("name").value=r.name||""; $("category").value=r.category||"Altro";
+    $("yieldCount").value=r.yield_count||""; $("prepTime").value=r.preparation_time||"";
+    $("ingredients").value=r.ingredients||""; $("method").value=r.method||"";
+    $("notes").value=r.notes||""; $("photoUrl").value=r.photo_url||"";
+    $("formTitle").textContent="Modifica ricetta"; $("saveBtn").textContent="Aggiorna ricetta";
+    $("cancelEditBtn").classList.remove("hidden"); clearMessage("formMessage");
+    $("editorPanel").scrollIntoView({behavior:"smooth"});
+  }
+  function resetForm() {
+    $("recipeForm").reset(); $("recipeId").value="";
+    $("formTitle").textContent="Aggiungi una ricetta"; $("saveBtn").textContent="Salva ricetta";
+    $("cancelEditBtn").classList.add("hidden"); clearMessage("formMessage");
+  }
+  $("cancelEditBtn").addEventListener("click",resetForm);
+
+  $("recipeForm").addEventListener("submit",async (event)=>{
+    event.preventDefault(); clearMessage("formMessage");
+    if(!currentUser)return message("formMessage","Accedi prima di salvare.",true);
+    const id=$("recipeId").value;
+    const row={
+      user_id:currentUser.id, name:$("name").value.trim(), category:$("category").value,
+      yield_count:$("yieldCount").value?Number($("yieldCount").value):null,
+      preparation_time:$("prepTime").value?Number($("prepTime").value):null,
+      ingredients:$("ingredients").value.trim()||null, method:$("method").value.trim()||null,
+      notes:$("notes").value.trim()||null, photo_url:safeImageUrl($("photoUrl").value.trim())||null,
+      updated_at:new Date().toISOString()
+    };
+    $("saveBtn").disabled=true;
+    const result=id
+      ? await supabase.from("recipes").update(row).eq("id",id).eq("user_id",currentUser.id)
+      : await supabase.from("recipes").insert(row);
+    $("saveBtn").disabled=false;
+    if(result.error)return message("formMessage","Errore: "+result.error.message,true);
+    message("formMessage",id?"Ricetta aggiornata.":"Ricetta salvata.");
+    resetForm(); await loadRecipes();
+  });
+  async function deleteRecipe(id) {
+    if(!confirm("Vuoi eliminare definitivamente questa ricetta?"))return;
+    const {error}=await supabase.from("recipes").delete().eq("id",id).eq("user_id",currentUser.id);
+    if(error) alert("Errore: "+error.message); else await loadRecipes();
+  }
+
+  const {data:{session}}=await supabase.auth.getSession();
+  showApp(session?.user||null);
 </script>
 </body>
 </html>
